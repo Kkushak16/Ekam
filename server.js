@@ -34,6 +34,13 @@ import {
 
 dotenv.config();
 
+const maskEmail = (email = '') => {
+  const [name, domain] = email.split('@');
+  return domain ? `${name.slice(0, 2)}***@${domain}` : '***';
+};
+
+const isEncrypted = (body) => typeof body === 'string' && body.startsWith('e2e1:');
+
 function generateMockEmbedding(text) {
   const vector = new Array(384).fill(0);
   if (!text) return vector;
@@ -103,20 +110,18 @@ const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:3000',
   'http://localhost:8080',
-  process.env.FRONTEND_URL?.trim().replace(/\/$/, '')
+  'https://ekam-woad.vercel.app',
+  ...(process.env.FRONTEND_URL || '').split(',').map(o => o.trim().replace(/\/$/, ''))
 ].filter(Boolean);
+const isAllowedOrigin = (origin) => {
+  const clean = origin.trim().replace(/\/$/, '');
+  return allowedOrigins.includes(clean) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(clean);
+};
 
 app.use(cors({
   origin: function (origin, callback) {
     if (!origin) return callback(null, true);
-    const cleanOrigin = origin.trim().replace(/\/$/, '');
-    const isAllowed = allowedOrigins.some(allowed => cleanOrigin === allowed || cleanOrigin.startsWith(allowed)) ||
-                      cleanOrigin.startsWith('http://localhost:') ||
-                      cleanOrigin.endsWith('.vercel.app') ||
-                      cleanOrigin.endsWith('.netlify.app') ||
-                      cleanOrigin.endsWith('.onrender.com');
-
-    if (isAllowed) return callback(null, true);
+    if (isAllowedOrigin(origin)) return callback(null, true);
     return callback(new Error('Blocked by CORS'), false);
   },
   credentials: true
@@ -209,24 +214,6 @@ import crypto from 'crypto';
 
 // REST Endpoints
 app.get('/health', (req, res) => res.status(200).json({ status: 'OK' }));
-app.get('/api/diagnose', (req, res) => {
-  const mask = (val) => {
-    if (!val) return 'MISSING';
-    if (val.length <= 6) return '***';
-    return val.substring(0, 3) + '...' + val.substring(val.length - 3);
-  };
-  const currentUri = process.env.MONGODB_URI || process.env.MONGO_URI || '';
-  res.json({
-    MONGODB_URI: mask(currentUri),
-    SUPABASE_URL: mask(process.env.SUPABASE_URL),
-    SUPABASE_SERVICE_ROLE_KEY: mask(process.env.SUPABASE_SERVICE_ROLE_KEY),
-    JWT_SECRET: mask(process.env.JWT_SECRET),
-    JWT_ACCESS_SECRET: mask(process.env.JWT_ACCESS_SECRET),
-    JWT_REFRESH_SECRET: mask(process.env.JWT_REFRESH_SECRET),
-    PUSHER_APP_ID: mask(pusherAppId),
-    CLOUDINARY_CLOUD_NAME: mask(process.env.CLOUDINARY_CLOUD_NAME)
-  });
-});
 app.use('/auth', authRouter);
 
 // SSE Real-time Stream — zero external dependencies, works on all hosting
@@ -251,6 +238,12 @@ app.get('/api/sse/room/:roomId', async (req, res) => {
     } catch {
       return res.status(401).json({ error: 'Invalid token' });
     }
+  }
+
+  try {
+    if (!(await getMembership(roomId, req.user.id))) return res.status(403).json({ error: 'Not a member of this room' });
+  } catch {
+    return res.status(500).json({ error: 'Membership check failed' });
   }
 
   // SSE headers
@@ -293,22 +286,24 @@ app.get('/api/users/search', requireAuth, async (req, res) => {
   }
 
   try {
-    const queryStr = q.trim();
-    
+    // Strip PostgREST filter syntax so the query cannot add its own conditions.
+    const queryStr = q.trim().replace(/[,()%*\\:]/g, '').slice(0, 64);
+    if (!queryStr) return res.json({ users: [] });
     const queryLower = queryStr.toLowerCase();
-    const isHalfCorrect = (userObj) => true;
+    // Emails are only matched exactly, and only shown in full to someone who already typed them.
+    const hideEmail = (u) => (u.email?.toLowerCase() === queryLower ? u : { ...u, email: maskEmail(u.email) });
 
     // 1. Try querying with the username column
     try {
       const { data: users, error } = await supabaseAdmin
         .from('users')
         .select('id, display_name, email, avatar_url, status, username')
-        .or(`display_name.ilike.%${queryStr}%,email.ilike.%${queryStr}%,username.ilike.%${queryStr}%`)
+        .or(`display_name.ilike.%${queryStr}%,email.ilike.${queryStr},username.ilike.%${queryStr}%`)
         .neq('id', req.user.id)
         .limit(20);
 
       if (!error && users) {
-        const filtered = users.filter(isHalfCorrect);
+        const filtered = users.map(hideEmail);
         return res.json({ users: filtered });
       }
       
@@ -323,7 +318,7 @@ app.get('/api/users/search', requireAuth, async (req, res) => {
     const { data: users, error } = await supabaseAdmin
       .from('users')
       .select('id, display_name, email, avatar_url, status')
-      .or(`display_name.ilike.%${queryStr}%,email.ilike.%${queryStr}%`)
+      .or(`display_name.ilike.%${queryStr}%,email.ilike.${queryStr}`)
       .neq('id', req.user.id)
       .limit(20);
 
@@ -361,7 +356,7 @@ app.get('/api/users/search', requireAuth, async (req, res) => {
       }
     }
 
-    const filteredUsers = mergedUsers.filter(isHalfCorrect);
+    const filteredUsers = mergedUsers.map(hideEmail);
     return res.json({ users: filteredUsers.slice(0, 20) });
   } catch (err) {
     console.error('Error searching users:', err.message);
@@ -1094,7 +1089,7 @@ app.post('/api/rooms/dm', requireAuth, async (req, res) => {
 });
 
 // Get room details by ID (resolving DM names dynamically)
-app.get('/api/rooms/:roomId', requireAuth, async (req, res) => {
+app.get('/api/rooms/:roomId', requireAuth, requireMember, async (req, res) => {
   const { roomId } = req.params;
   try {
     const { data: room, error } = await supabaseAdmin
@@ -1137,7 +1132,7 @@ app.get('/api/rooms/:roomId', requireAuth, async (req, res) => {
 });
 
 // Get room members list
-app.get('/api/rooms/:roomId/members', requireAuth, async (req, res) => {
+app.get('/api/rooms/:roomId/members', requireAuth, requireMember, async (req, res) => {
   const { roomId } = req.params;
   try {
     const { data: members, error } = await supabaseAdmin
@@ -1473,7 +1468,7 @@ app.post('/api/rooms/:roomId/promote', requireAuth, async (req, res) => {
 });
 
 // Vector semantic search for messages in a room
-app.get('/api/rooms/:roomId/search', requireAuth, async (req, res) => {
+app.get('/api/rooms/:roomId/search', requireAuth, requireMember, async (req, res) => {
   const { roomId } = req.params;
   const { q } = req.query;
   if (!q) return res.status(400).json({ error: 'Search query is required' });
@@ -1497,7 +1492,7 @@ app.get('/api/rooms/:roomId/search', requireAuth, async (req, res) => {
 });
 
 // Pusher Channel Authentication Endpoint
-app.post('/api/pusher/auth', requireAuth, (req, res) => {
+app.post('/api/pusher/auth', requireAuth, async (req, res) => {
   if (!pusher) {
     console.error('[Pusher Auth] Pusher not initialized — check PUSHER_APP_ID, PUSHER_KEY, PUSHER_SECRET env vars on Render.');
     return res.status(503).json({ error: 'Real-time service unavailable. Pusher not configured on the server.' });
@@ -1519,8 +1514,18 @@ app.post('/api/pusher/auth', requireAuth, (req, res) => {
     }
   };
   
+  // Only your own user channel, and room channels of rooms you belong to.
+  const userMatch = /^private-user-(.+)$/.exec(channel);
+  const roomMatch = /^(?:private|presence)-room-(.+)$/.exec(channel);
   try {
-    const authResponse = pusher.authorizeChannel(socketId, channel, presenceData);
+    if (userMatch) {
+      if (userMatch[1] !== req.user.id) return res.status(403).send('Forbidden');
+    } else if (!roomMatch || !(await getMembership(roomMatch[1], req.user.id))) {
+      return res.status(403).send('Forbidden');
+    }
+    const authResponse = channel.startsWith('presence-')
+      ? pusher.authorizeChannel(socketId, channel, presenceData)
+      : pusher.authorizeChannel(socketId, channel);
     return res.json(authResponse);
   } catch (err) {
     console.error('Pusher Auth error:', err.message);
@@ -1528,8 +1533,69 @@ app.post('/api/pusher/auth', requireAuth, (req, res) => {
   }
 });
 
+// ── End-to-end encryption: public device-key directory ────────────────────
+// Browsers register the public half of their device key. Private keys never reach the server.
+const MAX_DEVICES_PER_USER = 10;
+const deviceKeySchema = z.object({
+  deviceId: z.string().uuid(),
+  publicKey: z.string().regex(/^[A-Za-z0-9+/]{86}[A-Za-z0-9+/=]{2}$/), // base64 raw P-256 point (65 bytes)
+});
+
+app.put('/api/keys', requireAuth, async (req, res) => {
+  const parsed = deviceKeySchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid device key' });
+  const { deviceId, publicKey } = parsed.data;
+  try {
+    const { db } = await connectToDatabase();
+    const keys = db.collection('device_keys');
+    const existing = await keys.findOne({ _id: deviceId });
+    if (existing) {
+      // Keys are immutable: a device id can never be re-pointed to another key or user.
+      if (existing.user_id !== req.user.id || existing.public_key !== publicKey) {
+        return res.status(409).json({ error: 'Device id already registered' });
+      }
+      return res.json({ success: true });
+    }
+    const owned = await keys.find({ user_id: req.user.id }).sort({ created_at: 1 }).toArray();
+    if (owned.length >= MAX_DEVICES_PER_USER) {
+      await keys.deleteMany({ _id: { $in: owned.slice(0, owned.length - MAX_DEVICES_PER_USER + 1).map(k => k._id) } });
+    }
+    await keys.insertOne({ _id: deviceId, user_id: req.user.id, public_key: publicKey, created_at: new Date() });
+    return res.status(201).json({ success: true });
+  } catch (err) {
+    if (err.code === 11000) return res.status(409).json({ error: 'Device id already registered' });
+    console.error('Device key registration failed:', err.message);
+    return res.status(500).json({ error: 'Device key registration failed' });
+  }
+});
+
+app.get('/api/keys/:deviceId', requireAuth, async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const key = await db.collection('device_keys').findOne({ _id: req.params.deviceId });
+    if (!key) return res.status(404).json({ error: 'Unknown device' });
+    return res.json({ userId: key.user_id, deviceId: key._id, publicKey: key.public_key });
+  } catch (err) {
+    return res.status(500).json({ error: 'Key lookup failed' });
+  }
+});
+
+app.get('/api/rooms/:roomId/keys', requireAuth, requireMember, async (req, res) => {
+  try {
+    const { data: members, error } = await supabaseAdmin
+      .from('room_members').select('user_id').eq('room_id', req.params.roomId);
+    if (error) throw new Error(error.message);
+    const { db } = await connectToDatabase();
+    const keys = await db.collection('device_keys')
+      .find({ user_id: { $in: members.map(m => m.user_id) } }).toArray();
+    return res.json({ keys: keys.map(k => ({ userId: k.user_id, deviceId: k._id, publicKey: k.public_key })) });
+  } catch (err) {
+    return res.status(500).json({ error: 'Key lookup failed' });
+  }
+});
+
 // Sync/Fetch Messages via REST HTTP
-app.get('/messages', requireAuth, async (req, res) => {
+app.get('/messages', requireAuth, requireMember, async (req, res) => {
   let { room_id, before, limit } = req.query;
   if (!room_id) return res.status(400).json({ error: 'room_id required' });
   if (room_id === 'general') room_id = 'da3c6d7d-5a9e-4e4f-bbfb-dc874e4c278a';
@@ -1607,9 +1673,11 @@ async function isRateLimited(userId) {
 }
 
 // Complete Transactional Write Flow
-app.post('/api/messages', requireAuth, async (req, res) => {
+app.post('/api/messages', requireAuth, requireMember, async (req, res) => {
   let { room_id, body, media_url, media_type, clientMessageId } = req.body;
-  if (!room_id || !body) return res.status(400).json({ error: 'Missing payload requirements' });
+  if (!room_id || (!body && !media_url)) return res.status(400).json({ error: 'Missing payload requirements' });
+  if (req.membership?.is_muted) return res.status(403).json({ error: 'You are muted in this room' });
+  body = body || '';
   if (room_id === 'general') room_id = 'da3c6d7d-5a9e-4e4f-bbfb-dc874e4c278a';
 
   const sender_id = req.user.id; 
@@ -1627,7 +1695,7 @@ app.post('/api/messages', requireAuth, async (req, res) => {
     mongoDoc = await insertMessage({ room_id, sender_id, body, media_url, media_type, status: 'sent', clientMessageId: clientMessageId || null });
 
     // Step 3: Write to relational database layer (Supabase) using admin client to bypass token mismatch issues
-    const embeddingStr = JSON.stringify(generateMockEmbedding(body));
+    const embeddingStr = isEncrypted(body) ? null : JSON.stringify(generateMockEmbedding(body));
     const { data: supabaseMessage, error: supabaseError } = await supabaseAdmin
       .from('messages')
       .insert({ room_id, sender_id, content: body, media_url: media_url || null, media_type: media_type || null, embedding: embeddingStr })
@@ -1666,14 +1734,14 @@ app.post('/api/messages', requireAuth, async (req, res) => {
 
     if (pusher) {
       // Broadcast to room channel (for users currently viewing the room)
-      await pusher.trigger(`room-${room_id}`, 'new-message', broadcastPayloadBase)
+      await pusher.trigger(`private-room-${room_id}`, 'new-message', broadcastPayloadBase)
         .catch(e => console.error("Realtime Broadcast Skip:", e.message));
 
       // Broadcast to each room member's private user channel (background/sidebar)
       try {
         for (const memberId of members) {
           if (memberId !== sender_id) {
-            await pusher.trigger(`user-${memberId}`, 'new-message', broadcastPayloadBase)
+            await pusher.trigger(`private-user-${memberId}`, 'new-message', broadcastPayloadBase)
               .catch(e => console.error(`Pusher background trigger for ${memberId} failed:`, e.message));
           }
         }
@@ -1697,7 +1765,7 @@ app.post('/api/messages', requireAuth, async (req, res) => {
 });
 
 // Mark messages as read and broadcast read receipts
-app.post('/api/messages/read', requireAuth, async (req, res) => {
+app.post('/api/messages/read', requireAuth, requireMember, async (req, res) => {
   let { room_id } = req.body;
   if (!room_id) return res.status(400).json({ error: 'room_id is required' });
   if (room_id === 'general') room_id = 'da3c6d7d-5a9e-4e4f-bbfb-dc874e4c278a';
@@ -1734,11 +1802,11 @@ app.post('/api/messages/read', requireAuth, async (req, res) => {
       const senderIds = [...new Set(unreadMessages.map(m => m.sender_id).filter(Boolean))];
       for (const senderId of senderIds) {
         if (senderId !== reader_id) {
-          await pusher.trigger(`user-${senderId}`, 'messages_read', readReceiptPayload)
+          await pusher.trigger(`private-user-${senderId}`, 'messages_read', readReceiptPayload)
             .catch(e => console.error(`Pusher read receipt for ${senderId} failed:`, e.message));
         }
       }
-      await pusher.trigger(`room-${room_id}`, 'messages_read', readReceiptPayload)
+      await pusher.trigger(`private-room-${room_id}`, 'messages_read', readReceiptPayload)
         .catch(e => console.error('Pusher room read receipt failed:', e.message));
     }
 
@@ -1835,6 +1903,40 @@ async function getRoomMembers(roomId) {
   return memberIds;
 }
 
+/** Authoritative membership row ({ role, is_muted }) or null. Not cached, so kicks apply at once. */
+async function getMembership(roomId, userId) {
+  if (!roomId || !userId) return null;
+  const { data, error } = await supabaseAdmin
+    .from('room_members')
+    .select('role, is_muted')
+    .eq('room_id', roomId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/** Express guard: 403 unless req.user belongs to the room named by roomId (params, query or body). */
+async function requireMember(req, res, next) {
+  let roomId = req.params.roomId || req.query.room_id || req.body?.room_id;
+  if (roomId === 'general') roomId = 'da3c6d7d-5a9e-4e4f-bbfb-dc874e4c278a';
+  try {
+    const membership = await getMembership(roomId, req.user.id);
+    if (!membership) return res.status(403).json({ error: 'You are not a member of this room' });
+    req.membership = membership;
+    return next();
+  } catch (err) {
+    return res.status(500).json({ error: 'Membership check failed' });
+  }
+}
+
+/** Sends a presence change to the user's contacts only. */
+function emitPresence(io, payload) {
+  getUserContacts(payload.userId)
+    .then(ids => ids.forEach(id => io.to(id).emit('presence.changed', payload)))
+    .catch(err => console.error('Presence emit failed:', err.message));
+}
+
 async function getUserContacts(userId) {
   const roomIds = await getUserRooms(userId);
   const contactSets = new Set();
@@ -1876,7 +1978,7 @@ async function startServer() {
   
   const io = new SocketIOServer(server, { 
     cors: { 
-      origin: allowedOrigins,
+      origin: (origin, cb) => cb(null, !origin || isAllowedOrigin(origin)),
       credentials: true
     } 
   });
@@ -1921,7 +2023,7 @@ async function startServer() {
         
         await redisRest.set(`presence:${userId}`, 'online', { ex: 30 });
         if (sessionCount === 1) {
-          io.emit('presence.changed', { userId, status: 'online' });
+          emitPresence(io, { userId, status: 'online' });
         }
       } catch (err) { console.error('Socket init error:', err.message); }
     })();
@@ -1935,6 +2037,9 @@ async function startServer() {
         }
         const roomId = payload.roomId || payload.room_id;
         const targetRoom = roomId === 'general' ? 'da3c6d7d-5a9e-4e4f-bbfb-dc874e4c278a' : roomId;
+        if (!(await getMembership(targetRoom, userId))) {
+          return socket.emit('error', { event: 'join_room', error: 'Not a member of this room' });
+        }
         await socket.join(targetRoom);
       } catch (err) { console.error('Socket join_room error:', err.message); }
     });
@@ -1945,6 +2050,7 @@ async function startServer() {
         let roomId = payload?.roomId || payload?.room_id;
         if (!roomId) return;
         if (roomId === 'general') roomId = 'da3c6d7d-5a9e-4e4f-bbfb-dc874e4c278a';
+        if (!(await getMembership(roomId, userId))) return;
         const { db } = await connectToDatabase();
         const unreadMessages = await db.collection('messages').find({
           room_id: roomId,
@@ -1995,6 +2101,14 @@ async function startServer() {
 
         if (roomId === 'general') roomId = 'da3c6d7d-5a9e-4e4f-bbfb-dc874e4c278a';
 
+        const membership = await getMembership(roomId, userId);
+        if (!membership || membership.is_muted) {
+          const denied = { success: false, error: membership ? 'You are muted in this room' : 'Not a member of this room' };
+          if (typeof ack === 'function') ack(denied);
+          socket.emit('error', denied);
+          return;
+        }
+
         // Redis-based Rate Limiter: max 20 messages / 10s
         const rateLimitExceeded = await isRateLimited(userId);
         if (rateLimitExceeded) {
@@ -2006,7 +2120,7 @@ async function startServer() {
 
         const mongoDoc = await insertMessage({ room_id: roomId, sender_id: userId, body, media_url: mediaUrl, media_type: mediaType, status: 'sent' });
 
-        const embeddingStr = JSON.stringify(generateMockEmbedding(body));
+        const embeddingStr = isEncrypted(body) ? null : JSON.stringify(generateMockEmbedding(body));
         const { data: supabaseMessage, error: supabaseError } = await supabaseAdmin
           .from('messages')
           .insert({ room_id: roomId, sender_id: userId, content: body, media_url: mediaUrl || null, media_type: mediaType || null, embedding: embeddingStr })
@@ -2072,7 +2186,7 @@ async function startServer() {
           await redisRest.del(`presence:${userId}`);
           const now = Math.floor(Date.now() / 1000);
           await redisRest.set(`last_seen:${userId}`, String(now));
-          io.emit('presence.changed', { userId, status: 'offline', lastSeen: now });
+          emitPresence(io, { userId, status: 'offline', lastSeen: now });
           await redisRest.del(`sessions:${userId}`);
         }
       } catch (e) { console.error('Disconnect parsing exception:', e); }
@@ -2146,7 +2260,7 @@ async function startServer() {
             await redisRest.del(`presence:${userId}`);
             const now = Math.floor(Date.now() / 1000);
             await redisRest.set(`last_seen:${userId}`, String(now));
-            io.emit('presence.changed', { userId, status: 'offline', lastSeen: now });
+            emitPresence(io, { userId, status: 'offline', lastSeen: now });
             await redisRest.del(`sessions:${userId}`);
           }
         } catch (err) {
@@ -2186,7 +2300,7 @@ async function startServer() {
         await redisRest.set(`presence:${userId}`, 'online', { ex: 30 });
         const sessionCount = await redisRest.scard(`sessions:${userId}`);
         if (sessionCount === 1) {
-          io.emit('presence.changed', { userId, status: 'online' });
+          emitPresence(io, { userId, status: 'online' });
         }
       } catch (err) {
         console.error(`Error updating presence for user ${userId}:`, err.message);

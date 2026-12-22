@@ -305,7 +305,7 @@ export function ContactPage() {
     <div style={S.container}>
       <SEOMeta
         title="Contact Ekam Support: Secure Communication Help"
-        description="Contact Ekam Support. Reach out to our engineering team for deployment help, cryptography audits, and database integration support in 2026."
+        description="Contact Ekam Support. Reach out to our engineering team for deployment help, encryption questions, and database integration support."
         canonical="https://ekam-woad.vercel.app/contact"
         pageType="article"
         authorName="Kushak"
@@ -328,7 +328,7 @@ export function ContactPage() {
       <header>
         <h1 style={S.h1}>Contact Ekam Support: Secure Communication Help</h1>
         <p style={S.intro}>
-          Have inquiries regarding security credentials, database setups, workspace migration steps, or SLA contracts? Use our contact portal or email our support staff. We respond to all requests within 24 hours in <time datetime="2026">2026</time>.
+          Have inquiries regarding security credentials, database setups, workspace migration steps, or SLA contracts? Use our contact portal or email our support staff. We respond to all requests within 24 hours in <time dateTime="2026">2026</time>.
         </p>
       </header>
 
@@ -601,7 +601,7 @@ export function ContactPage() {
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#e2e2e2' }}>Kushak</h3>
             <p style={{ margin: '4px 0 8px 0', fontSize: 14, color: '#4d8eff', fontWeight: 600 }}>Principal Lead Designer &amp; Developer</p>
             <div style={S.metaText}>
-              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time datetime="2026-07-09">July 9, 2026</time></strong>
+              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time dateTime="2026-07-09">July 9, 2026</time></strong>
             </div>
           </div>
         </div>

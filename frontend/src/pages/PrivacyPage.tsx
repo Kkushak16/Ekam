@@ -222,7 +222,7 @@ export function PrivacyPage() {
     },
     {
       question: "Are messages encrypted inside the MongoDB database?",
-      answer: "Yes. Message streams are encrypted both in transit using TLS 1.3 socket protocols and at rest within MongoDB clusters."
+      answer: "Yes. Direct and group messages are end-to-end encrypted in your browser with AES-256-GCM keys exchanged over ECDH P-256, so the server stores only ciphertext. The public Global Stream is the exception and is encrypted in transit only. Attachments are encrypted in transit and at rest by the storage provider, not end-to-end."
     },
     {
       question: "Does Ekam share user logs with third-party networks?",
@@ -257,7 +257,7 @@ export function PrivacyPage() {
       <header>
         <h1 style={S.h1}>Privacy Policy: Ekam Secure Chat Platform</h1>
         <p style={S.intro}>
-          Your privacy is the core of our engineering philosophy. This policy explains our data protection policies, secure database configurations, and your rights under international privacy standards in <time datetime="2026">2026</time>.
+          Your privacy is the core of our engineering philosophy. This policy explains our data protection policies, secure database configurations, and your rights under international privacy standards in <time dateTime="2026">2026</time>.
         </p>
       </header>
 
@@ -470,7 +470,7 @@ export function PrivacyPage() {
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#e2e2e2' }}>Kushak</h3>
             <p style={{ margin: '4px 0 8px 0', fontSize: 14, color: '#4d8eff', fontWeight: 600 }}>Principal Lead Designer &amp; Developer</p>
             <div style={S.metaText}>
-              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time datetime="2026-07-09">July 9, 2026</time></strong>
+              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time dateTime="2026-07-09">July 9, 2026</time></strong>
             </div>
           </div>
         </div>

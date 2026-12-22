@@ -257,7 +257,7 @@ export function TermsPage() {
       <header>
         <h1 style={S.h1}>Terms of Service: Ekam Chat Workspace Rules</h1>
         <p style={S.intro}>
-          Thank you for choosing Ekam. This agreement outlines your legal rights, acceptable messaging practices, account responsibilities, and our server availability disclaimers for <time datetime="2026">2026</time>.
+          Thank you for choosing Ekam. This agreement outlines your legal rights, acceptable messaging practices, account responsibilities, and our server availability disclaimers for <time dateTime="2026">2026</time>.
         </p>
       </header>
 
@@ -473,7 +473,7 @@ export function TermsPage() {
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#e2e2e2' }}>Kushak</h3>
             <p style={{ margin: '4px 0 8px 0', fontSize: 14, color: '#4d8eff', fontWeight: 600 }}>Principal Lead Designer &amp; Developer</p>
             <div style={S.metaText}>
-              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time datetime="2026-07-09">July 9, 2026</time></strong>
+              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time dateTime="2026-07-09">July 9, 2026</time></strong>
             </div>
           </div>
         </div>

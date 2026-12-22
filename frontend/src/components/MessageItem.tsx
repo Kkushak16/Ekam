@@ -394,7 +394,9 @@ export function MessageItem({ message, currentUserId }: MessageItemProps) {
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; }}
           >
             {/* Render text with clickable links */}
-            {message.body && renderTextWithLinks(message.body)}
+            {message.body?.startsWith('e2e1:')
+              ? <span style={{ opacity: 0.5 }}>🔒 Decrypting…</span>
+              : message.body && renderTextWithLinks(message.body)}
             {renderMedia()}
           </div>
 
@@ -404,6 +406,9 @@ export function MessageItem({ message, currentUserId }: MessageItemProps) {
             fontSize: 10, color: 'rgba(194,198,214,0.4)',
             fontWeight: 500, letterSpacing: '0.05em',
           }}>
+            {message.encrypted && (
+              <span className="material-symbols-outlined" title="End-to-end encrypted" aria-label="End-to-end encrypted" style={{ fontSize: 11 }}>lock</span>
+            )}
             {isMe && <StatusLabel />}
             <span>{timeStr}</span>
           </div>

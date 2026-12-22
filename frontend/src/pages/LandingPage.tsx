@@ -312,7 +312,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
     },
     {
       question: "How does Ekam enforce privacy standards in 2026?",
-      answer: "We wrap socket data layers in TLS 1.3 encryption, sign user API access calls with HMAC-SHA256 JWT profiles, and implement GDPR-aligned data deletion tools."
+      answer: "Direct and group messages are end-to-end encrypted in your browser with AES-256-GCM keys exchanged over ECDH P-256, so the server stores only ciphertext. API calls are signed with HMAC-SHA256 JWTs and every room checks membership on the server."
     },
     {
       question: "Which web design system and typography does Ekam use?",
@@ -350,7 +350,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           Ekam Chat Platform: <span style={S.h1Accent}>Secure Real-Time Messaging Workspace</span>
         </h1>
         <p style={S.subtitle}>
-          Communicate with ultimate confidentiality. Ekam is an advanced, high-fidelity real-time messaging workspace built with state-of-the-art security, sub-second latency, and intuitive group moderation tools in <time datetime="2026">2026</time>.
+          Communicate with ultimate confidentiality. Ekam is an advanced, high-fidelity real-time messaging workspace built with state-of-the-art security, sub-second latency, and intuitive group moderation tools in <time dateTime="2026">2026</time>.
         </p>
         <div style={S.btnGroup}>
           <a
@@ -565,7 +565,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
 
             <h3 style={S.h3}>5.2 What Security Standards Guide Our Storage?</h3>
             <p style={S.p}>
-              We enforce bcryptjs password hashing and TLS 1.3 socket paths. All communications route through encrypted pathways.
+              Messages are end-to-end encrypted on your device, passwords are hashed with bcrypt, and all traffic runs over TLS.
             </p>
           </section>
 
@@ -613,7 +613,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#e2e2e2' }}>Kushak</h3>
             <p style={{ margin: '4px 0 8px 0', fontSize: 14, color: '#4d8eff', fontWeight: 600 }}>Principal Lead Designer &amp; Developer</p>
             <div style={S.metaText}>
-              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time datetime="2026-07-09">July 9, 2026</time></strong>
+              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time dateTime="2026-07-09">July 9, 2026</time></strong>
             </div>
           </div>
         </div>

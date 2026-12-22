@@ -151,7 +151,7 @@ router.post('/register', async (req, res) => {
     return res.json({ accessToken });
   } catch (e) {
     console.error('Register error:', e);
-    return res.status(500).json({ error: `Internal server error: ${e.message}`, stack: e.stack });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -183,7 +183,7 @@ router.post('/login', async (req, res) => {
     return res.json({ accessToken });
   } catch (e) {
     console.error('Login error:', e);
-    return res.status(500).json({ error: `Internal server error: ${e.message}`, stack: e.stack });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -250,33 +250,27 @@ router.post('/google', async (req, res) => {
  * Creates a Supabase user for the phone number if one doesn't exist.
  */
 router.post('/phone', async (req, res) => {
-  const { idToken, phoneNumber, uid } = req.body;
-  if (!idToken || !phoneNumber) {
-    return res.status(400).json({ error: 'idToken and phoneNumber are required' });
+  const { idToken } = req.body;
+  if (!idToken) {
+    return res.status(400).json({ error: 'idToken is required' });
   }
 
   try {
-    // Verify Firebase token by calling Firebase's tokeninfo endpoint
-    // This is a lightweight verification without requiring firebase-admin SDK
-    let verifiedPhone = phoneNumber;
-    let firebaseUid = uid;
-
-    try {
-      const firebaseVerifyUrl = `https://www.googleapis.com/identitytoolkit/v3/relyingparty/getAccountInfo?key=${process.env.FIREBASE_API_KEY || ''}`;
-      const verifyResponse = await fetch(firebaseVerifyUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken }),
-      });
-      const verifyData = await verifyResponse.json();
-      if (verifyData.users && verifyData.users[0]) {
-        verifiedPhone = verifyData.users[0].phoneNumber || phoneNumber;
-        firebaseUid = verifyData.users[0].localId || uid;
-      }
-    } catch (verifyErr) {
-      console.warn('Firebase token verification skipped:', verifyErr.message);
-      // Continue with the provided phone number — the Firebase client SDK already verified the OTP
+    // Verify the Firebase ID token server-side. Fail closed: never trust the client's phoneNumber.
+    if (!process.env.FIREBASE_API_KEY) {
+      return res.status(503).json({ error: 'Phone sign-in is not configured on the server' });
     }
+    const verifyResponse = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${process.env.FIREBASE_API_KEY}`,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken }) }
+    ).catch(() => null);
+    const verifyData = verifyResponse?.ok ? await verifyResponse.json().catch(() => null) : null;
+    const account = verifyData?.users?.[0];
+    if (!account?.phoneNumber) {
+      return res.status(401).json({ error: 'Phone verification failed. Please request a new code.' });
+    }
+    const verifiedPhone = account.phoneNumber;
+    const firebaseUid = account.localId;
 
     // Normalize phone as email-like identifier for Supabase (e.g. +919876543210 → 919876543210@phone.ekam.app)
     const phoneEmail = verifiedPhone.replace(/[^0-9]/g, '') + '@phone.ekam.app';

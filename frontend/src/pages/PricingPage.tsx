@@ -306,7 +306,7 @@ export function PricingPage() {
     },
     {
       question: "Which compliance certifications does Ekam support?",
-      answer: "Ekam aligns with GDPR data erasure laws, uses bcryptjs for password credentials hash parameters, and supports TLS 1.3 socket paths. We run regular independent external security code audits."
+      answer: "Ekam holds no formal certifications. It hashes passwords with bcrypt, serves all traffic over TLS, and end-to-end encrypts direct and group messages so the server stores only ciphertext."
     }
   ];
 
@@ -337,7 +337,7 @@ export function PricingPage() {
       <header>
         <h1 style={S.h1}>Ekam Pricing: Affordable Secure Chat Workspace Plans</h1>
         <p style={S.intro}>
-          Explore our simple, developer-friendly pricing options. Whether you are launching a private group chat or scaling enterprise-wide database pipelines, we offer transparent billing models for every workload size in <time datetime="2026">2026</time>.
+          Explore our simple, developer-friendly pricing options. Whether you are launching a private group chat or scaling enterprise-wide database pipelines, we offer transparent billing models for every workload size in <time dateTime="2026">2026</time>.
         </p>
       </header>
 
@@ -430,7 +430,7 @@ export function PricingPage() {
           <section id="plan-comparison">
             <h2 style={S.h2}>2. How Do Tiers Compare in Performance and Features?</h2>
             <div style={S.answerSummary}>
-              Ekam tiers scale from basic websocket delivery to full Docker orchestration for private-network isolation.
+              Ekam tiers scale from hosted real-time delivery to self-hosted deployments on your own Node.js, Supabase and MongoDB infrastructure.
             </div>
             <p style={S.p}>
               Ekam ensures fast response times across all accounts. Review our detailed feature comparison table below to identify the appropriate tier for your development team:
@@ -605,7 +605,7 @@ export function PricingPage() {
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#e2e2e2' }}>Kushak</h3>
             <p style={{ margin: '4px 0 8px 0', fontSize: 14, color: '#4d8eff', fontWeight: 600 }}>Principal Lead Designer &amp; Developer</p>
             <div style={S.metaText}>
-              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time datetime="2026-07-09">July 9, 2026</time></strong>
+              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time dateTime="2026-07-09">July 9, 2026</time></strong>
             </div>
           </div>
         </div>

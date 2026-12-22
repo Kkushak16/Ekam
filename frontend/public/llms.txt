@@ -1,0 +1,21 @@
+# Ekam
+
+> Ekam is a real-time messaging web app with end-to-end encrypted direct and group messages, a friends system, live presence, typing indicators, read receipts, media sharing and moderated groups.
+
+Message text in direct and group chats is encrypted in the browser (AES-256-GCM content keys, wrapped per device with ECDH P-256 + HKDF-SHA-256). The server stores and relays only ciphertext. Each device has a security code users can compare. The public Global Stream is not end-to-end encrypted, and attachments are protected in transit and at rest by the storage provider, not end-to-end.
+
+## Pages
+
+- [Features](https://ekam-woad.vercel.app/features): messaging, groups, friends, presence, security
+- [Pricing](https://ekam-woad.vercel.app/pricing): plans and self-hosting
+- [Docs](https://ekam-woad.vercel.app/docs): architecture and setup
+- [Privacy](https://ekam-woad.vercel.app/privacy): what data is stored and where
+- [About](https://ekam-woad.vercel.app/about)
+- [Contact](https://ekam-woad.vercel.app/contact)
+
+## Stack
+
+- React 18, TypeScript, Vite frontend on Vercel
+- Node.js, Express 5 and Socket.IO backend, with Pusher and Server-Sent Events fallbacks
+- Supabase Postgres with row-level security for accounts, rooms and memberships; MongoDB for message documents
+- Upstash Redis for presence, typing and rate limits; Cloudinary for media; Web Push for notifications

@@ -24,6 +24,8 @@ export interface Message {
   mediaUrl?: string;
   mediaType?: string;
   supabaseId?: string;
+  /** True once the body was decrypted from (or sent as) an end-to-end encrypted envelope. */
+  encrypted?: boolean;
 }
 
 export interface PresenceEntry {

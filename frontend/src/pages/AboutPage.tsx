@@ -226,11 +226,11 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
     },
     {
       question: "How does Ekam enforce privacy standards in 2026?",
-      answer: "Ekam prevents message interception by encrypting WebSocket communication buffers and isolating database processes. In addition, our systems are built in alignment with GDPR standards, using strict HTTPS SSL handshakes and security-minded Vercel configurations containing X-Frame-Options to eliminate spoofing attacks."
+      answer: "Direct and group messages are end-to-end encrypted in your browser with AES-256-GCM keys exchanged over ECDH P-256, so the server stores only ciphertext. All traffic also runs over TLS. In addition, our systems are built in alignment with GDPR standards, using strict HTTPS SSL handshakes and security-minded Vercel configurations containing X-Frame-Options to eliminate spoofing attacks."
     },
     {
       question: "Why should you choose a split-database layout?",
-      answer: "Split-database structures optimize reliability. PostgreSQL ensures relational integrity for user listings, profiles, and workspace settings, whereas MongoDB operates as a fast document store for real-time chat histories, maximizing speed indices even under millions of concurrent connections."
+      answer: "Split-database structures optimize reliability. PostgreSQL ensures relational integrity for user listings, profiles, and workspace settings, whereas MongoDB operates as a fast document store for real-time chat histories and pages older messages by cursor so long conversations stay fast."
     },
     {
       question: "When should our organization migrate to Ekam?",
@@ -281,7 +281,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
       <header>
         <h1 style={S.h1}>About Ekam: Secure Communication Core Team</h1>
         <p style={S.intro}>
-          Ekam is a next-generation chat architecture created in <time datetime="2026">2026</time> to answer the rising demand for private, robust, and accessible enterprise communications. Under the guidance of our engineering team, we focus on combining high-performance databases with responsive layout displays.
+          Ekam is a next-generation chat architecture created in <time dateTime="2026">2026</time> to answer the rising demand for private, robust, and accessible enterprise communications. Under the guidance of our engineering team, we focus on combining high-performance databases with responsive layout displays.
         </p>
       </header>
 
@@ -308,7 +308,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
               Ekam is an encrypted, real-time workspace messenger built with React, Node.js, and a hybrid database design of PostgreSQL and MongoDB.
             </div>
             <p style={S.p}>
-              We engineered Ekam in <time datetime="2026">2026</time> to resolve common latency issues found in traditional client-server communication channels. By combining high-speed streaming protocols with a relational metadata framework, we ensure that team collaborations stay organized, responsive, and completely protected from external database breaches.
+              We engineered Ekam in <time dateTime="2026">2026</time> to resolve common latency issues found in traditional client-server communication channels. By combining high-speed streaming protocols with a relational metadata framework, we ensure that team collaborations stay organized, responsive, and completely protected from external database breaches.
             </p>
             <p style={S.p}>
               Our engineering values are based on providing an accessible interface for developers and end-users. We adhere to the official <a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener noreferrer" style={S.btnLink}>W3C WCAG 2.2 accessibility specifications</a>, building skip links and keyboard focus rings to accommodate navigation aids and readers.
@@ -547,7 +547,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#e2e2e2' }}>Kushak</h3>
             <p style={{ margin: '4px 0 8px 0', fontSize: 14, color: '#4d8eff', fontWeight: 600 }}>Principal Lead Designer &amp; Developer</p>
             <div style={S.metaText}>
-              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time datetime="2026-07-09">July 9, 2026</time></strong>
+              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time dateTime="2026-07-09">July 9, 2026</time></strong>
             </div>
           </div>
         </div>

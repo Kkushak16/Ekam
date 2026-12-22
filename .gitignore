@@ -14,3 +14,7 @@ yarn-error.log*
 
 # Ignore scratch files
 scratch/
+graphify-out/
+
+# Deployment secrets: never commit
+.env.vercel*

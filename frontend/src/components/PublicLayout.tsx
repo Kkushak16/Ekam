@@ -279,7 +279,7 @@ export function PublicLayout({ children, onNavigate }: PublicLayoutProps) {
                 <span style={S.brandName}>Ekam</span>
               </div>
               <p style={S.footerDesc}>
-                The next generation, end-to-end encrypted real-time communications platform. Secure your conversations with crystal-clear audio, dynamic groups, and robust direct messages.
+                An end-to-end encrypted, real-time messaging platform with direct messages, moderated groups, friends, presence and read receipts.
               </p>
             </div>
 

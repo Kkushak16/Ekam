@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useChatStore } from '../store/chatStore';
 import { useUploadMutation, apiClient } from '../api/queries';
+import { encryptForRoom } from '../lib/e2e';
 import MessageList from './MessageList';
 import TypingIndicator from './TypingIndicator';
 import Header from './Header';
@@ -265,9 +266,10 @@ export function ChatPage({ roomId = 'da3c6d7d-5a9e-4e4f-bbfb-dc874e4c278a' }: Ch
     useChatStore.getState().addMessage(message);
     setInput('');
     try {
+      const sealedBody = await encryptForRoom(messageBody, roomId, userId);
       const { data } = await apiClient.post('/api/messages', {
         room_id: roomId,
-        body: messageBody,
+        body: sealedBody,
         media_url: mediaUrl,
         media_type: mediaType,
         clientMessageId, // send clientMessageId so SSE can echo it back
@@ -279,6 +281,7 @@ export function ChatPage({ roomId = 'da3c6d7d-5a9e-4e4f-bbfb-dc874e4c278a' }: Ch
           id: String(data._id),
           status: 'sent',
           supabaseId: data.supabase_id,
+          encrypted: sealedBody !== messageBody,
         });
       }
     } catch (err) {

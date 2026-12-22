@@ -1,19 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import GroupsPage from './pages/GroupsPage';
-import SettingsPage from './pages/SettingsPage';
-import DirectMessages from './pages/DirectMessages';
-import LoginForm from './components/LoginForm';
+import React, { useState, useEffect, lazy } from 'react';
+// Route-level code splitting: only the landing page ships in the first bundle.
+const GroupsPage = lazy(() => import('./pages/GroupsPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const DirectMessages = lazy(() => import('./pages/DirectMessages'));
+const LoginForm = lazy(() => import('./components/LoginForm'));
 import { useChatStore } from './store/chatStore';
+import { startE2E } from './lib/e2e';
 
 // Public SEO pages
 import LandingPage from './pages/LandingPage';
-import AboutPage from './pages/AboutPage';
-import ContactPage from './pages/ContactPage';
-import PrivacyPage from './pages/PrivacyPage';
-import TermsPage from './pages/TermsPage';
-import FeaturesPage from './pages/FeaturesPage';
-import PricingPage from './pages/PricingPage';
-import DocsPage from './pages/DocsPage';
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
+const FeaturesPage = lazy(() => import('./pages/FeaturesPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
+const DocsPage = lazy(() => import('./pages/DocsPage'));
 import PublicLayout from './components/PublicLayout';
 
 /* ─── Inline Styles ───────────────────────────────────────────────────────── */
@@ -200,6 +202,9 @@ export function App() {
   };
 
   const [activeTab, setActiveTab] = useState(() => getTabFromPath(window.location.pathname));
+
+  // Registers this browser's encryption key and decrypts incoming messages.
+  useEffect(() => startE2E(), []);
 
   useEffect(() => {
     if (hasToken) {

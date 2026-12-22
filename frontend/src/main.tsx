@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from 'react-error-boundary';
@@ -36,7 +36,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <ErrorBoundary FallbackComponent={ErrorFallback}>
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
-        <App />
+        <Suspense fallback={<div style={{ height: '100vh', background: '#000' }} aria-busy="true" />}>
+          <App />
+        </Suspense>
       </ToastProvider>
       </QueryClientProvider>
     </ErrorBoundary>

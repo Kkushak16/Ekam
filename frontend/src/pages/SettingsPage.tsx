@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useChatStore } from '../store/chatStore';
 import { apiClient } from '../api/queries';
+import { mySecurityCode } from '../lib/e2e';
 
 export function SettingsPage() {
   const clearAuth = useChatStore((state) => state.clearAuth);
@@ -11,6 +12,9 @@ export function SettingsPage() {
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [savingUsername, setSavingUsername] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [securityCode, setSecurityCode] = useState<string | null>(null);
+  const token = useChatStore((state) => state.token);
+  const parseJwt = useChatStore((state) => state.parseJwt);
 
   const fetchProfile = async () => {
     try {
@@ -32,6 +36,12 @@ export function SettingsPage() {
   useEffect(() => {
     fetchProfile();
   }, []);
+
+  useEffect(() => {
+    const jwt = token ? parseJwt(token) : {};
+    const selfId = jwt.sub || jwt.id;
+    if (selfId) mySecurityCode(selfId).then(setSecurityCode).catch(() => setSecurityCode(null));
+  }, [token, parseJwt]);
 
   // Calculate days remaining for cooldown
   const getCooldownStatus = () => {
@@ -101,7 +111,7 @@ export function SettingsPage() {
 
   return (
     <div style={{ padding: '32px', color: 'var(--text-primary)', maxWidth: '800px', margin: '0 auto', height: '100%', overflowY: 'auto' }}>
-      <h2 style={{ fontSize: '28px', fontWeight: '800', marginBottom: '8px', letterSpacing: '-0.02em', background: 'linear-gradient(135deg, #html 0%, #adc6ff 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>⚙️ Profile Settings</h2>
+      <h2 style={{ fontSize: '28px', fontWeight: '800', marginBottom: '8px', letterSpacing: '-0.02em', background: 'linear-gradient(135deg, #ffffff 0%, #adc6ff 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>⚙️ Profile Settings</h2>
       <p style={{ color: 'var(--text-secondary)', marginBottom: '32px', fontSize: '14px' }}>Configure your identity and session configurations for the Ekam system node.</p>
       
       <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
@@ -272,6 +282,33 @@ export function SettingsPage() {
             )}
 
           </form>
+        </div>
+
+        {/* Encryption Card */}
+        <div style={{
+          background: 'rgba(25,25,25,0.4)',
+          backdropFilter: 'blur(16px)',
+          border: '1px solid rgba(255,255,255,0.06)',
+          padding: '28px',
+          borderRadius: '20px',
+          boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.3)'
+        }}>
+          <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px', color: '#adc6ff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>lock</span>
+            End-to-End Encryption
+          </h3>
+          <p style={{ fontSize: '13px', color: 'rgba(194,198,214,0.6)', marginBottom: '16px', lineHeight: 1.6 }}>
+            Direct and group messages are encrypted in this browser before they are sent. The server stores only
+            ciphertext. Your private key never leaves this device. The public Global Stream is not encrypted.
+            Attachments are protected in transit only.
+          </p>
+          <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em', color: 'rgba(194,198,214,0.5)', marginBottom: '6px' }}>THIS DEVICE'S SECURITY CODE</div>
+          <code style={{ display: 'block', fontSize: '18px', letterSpacing: '0.12em', color: '#e2e2e2', fontFamily: 'ui-monospace, monospace' }}>
+            {securityCode || 'Generating…'}
+          </code>
+          <p style={{ fontSize: '12px', color: 'rgba(194,198,214,0.45)', marginTop: '10px' }}>
+            Compare this code with a contact in person to confirm nobody is intercepting your messages.
+          </p>
         </div>
 
         {/* Danger Zone Card */}

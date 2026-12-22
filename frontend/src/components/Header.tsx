@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useChatStore } from '../store/chatStore';
 import { apiClient } from '../api/queries';
+import { isE2ERoom, roomSecurityCodes } from '../lib/e2e';
 
 interface HeaderProps {
   roomId: string;
@@ -192,6 +194,7 @@ export function Header({ roomId }: HeaderProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isGroupInfoModalOpen, setIsGroupInfoModalOpen] = useState(false);
   const [members, setMembers] = useState<any[]>([]);
+  const [securityCodes, setSecurityCodes] = useState<Record<string, string[]>>({});
   const [loadingMembers, setLoadingMembers] = useState(false);
 
   // Add Members Sub-state
@@ -233,6 +236,7 @@ export function Header({ roomId }: HeaderProps) {
     try {
       const { data } = await apiClient.get(`/api/rooms/${roomId}/members`);
       setMembers(data.members || []);
+      if (isE2ERoom(roomId)) roomSecurityCodes(roomId).then(setSecurityCodes).catch(() => setSecurityCodes({}));
     } catch (err) {
       console.error('Failed to fetch members:', err);
     } finally {
@@ -491,8 +495,8 @@ export function Header({ roomId }: HeaderProps) {
         )}
       </div>
 
-      {/* Group Info Modal */}
-      {isGroupInfoModalOpen && (
+      {/* Group Info Modal: portalled to <body>, because the header's backdrop-filter traps position: fixed */}
+      {isGroupInfoModalOpen && createPortal(
         <div style={S.modalOverlay} onClick={() => setIsGroupInfoModalOpen(false)}>
           <div
             style={{
@@ -650,6 +654,11 @@ export function Header({ roomId }: HeaderProps) {
                                 {username && (
                                   <div style={{ fontSize: 10, color: 'rgba(194,198,214,0.4)', marginTop: 2 }}>@{username}</div>
                                 )}
+                                {securityCodes[m.user_id]?.map(code => (
+                                  <div key={code} title="Security code of one of this member's devices" style={{ fontSize: 10, color: 'rgba(173,198,255,0.55)', marginTop: 2, fontFamily: 'ui-monospace, monospace', letterSpacing: '0.06em' }}>
+                                    🔒 {code}
+                                  </div>
+                                ))}
                               </div>
                             </div>
 
@@ -921,7 +930,8 @@ export function Header({ roomId }: HeaderProps) {
               </form>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </header>
   );

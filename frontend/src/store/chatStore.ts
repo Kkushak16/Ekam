@@ -90,7 +90,7 @@ export const useChatStore = create<ChatState>()(
           if (token) {
             try {
               const payload = get().parseJwt(token);
-              const uname = payload.username || payload.preferred_username || payload.email?.split('@')[0] || null;
+              const uname = payload.displayName || payload.username || payload.preferred_username || payload.email?.split('@')[0] || null;
               set({ username: uname });
             } catch {}
           }
@@ -233,7 +233,7 @@ export const useChatStore = create<ChatState>()(
           if (pusher.channels && pusher.channels.channels) {
             const channels = Object.keys(pusher.channels.channels);
             channels.forEach(chName => {
-              if (chName.startsWith('room-') && chName !== `room-${roomId}` && chName !== `room-${generalRoomId}`) {
+              if (chName.startsWith('private-room-') && chName !== `private-room-${roomId}` && chName !== `private-room-${generalRoomId}`) {
                 pusher.unsubscribe(chName);
               }
               if (chName.startsWith('presence-room-') && chName !== `presence-room-${roomId}` && chName !== `presence-room-${generalRoomId}`) {
@@ -243,7 +243,7 @@ export const useChatStore = create<ChatState>()(
           }
 
           // Subscribe to message channel
-          const msgChannelName = `room-${roomId}`;
+          const msgChannelName = `private-room-${roomId}`;
           if (!pusher.channel(msgChannelName)) {
             const msgChannel = pusher.subscribe(msgChannelName);
             msgChannel.bind('new-message', (data: any) => {
@@ -431,7 +431,7 @@ export const useChatStore = create<ChatState>()(
 
             // Subscribe to user's private channel for real-time delivery
             if (selfUserId) {
-              const userChannel = pusher.subscribe(`user-${selfUserId}`);
+              const userChannel = pusher.subscribe(`private-user-${selfUserId}`);
               userChannel.bind('new-message', (data: any) => {
                 // This is a background message (user not in that room)
                 const senderId = data.sender_id || '';
@@ -458,7 +458,7 @@ export const useChatStore = create<ChatState>()(
             // Subscribe to the default general room
             const defaultRoomId = 'da3c6d7d-5a9e-4e4f-bbfb-dc874e4c278a';
             
-            const msgChannel = pusher.subscribe(`room-${defaultRoomId}`);
+            const msgChannel = pusher.subscribe(`private-room-${defaultRoomId}`);
             msgChannel.bind('new-message', (data: any) => {
               const senderId = data.sender_id || '';
               if (senderId === selfUserId) return;
@@ -605,7 +605,7 @@ export const useChatStore = create<ChatState>()(
               if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
                 try {
                   new Notification("New message on Ekam", {
-                    body: msg.body || "Sent an attachment",
+                    body: msg.body?.startsWith('e2e1:') ? "New encrypted message" : (msg.body || "Sent an attachment"),
                     icon: "/apple-touch-icon.png",
                   });
                 } catch (e) {
@@ -782,7 +782,7 @@ export const useChatStore = create<ChatState>()(
       {
         name: 'ekam-chat-store',
         storage: createJSONStorage(() => localStorage),
-        partialize: (state) => ({ token: state.token }),
+        partialize: (state) => ({ token: state.token, username: state.username }),
       }
     )
   )

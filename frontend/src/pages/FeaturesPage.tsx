@@ -238,7 +238,7 @@ export function FeaturesPage() {
   const faqData = [
     {
       question: "How does Ekam secure transit pipelines in 2026?",
-      answer: "Ekam enforces transport security. All Socket.IO traffic and file transfers run through TLS 1.3 encryption channels, and access claims verify using securely signed JWT tokens."
+      answer: "Direct and group messages are end-to-end encrypted in your browser with AES-256-GCM keys exchanged over ECDH P-256, so the server stores only ciphertext. Every device shows a security code you can compare in person, all traffic runs over TLS, and API access uses signed JWT tokens."
     },
     {
       question: "What databases are integrated into Ekam's framework?",
@@ -490,7 +490,7 @@ export function FeaturesPage() {
             <ul style={{ paddingLeft: 20, margin: 0, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 15 }}>
               <li><strong>Resilient Sockets:</strong> Sockets fall back instantly to SSE if connection channels drop.</li>
               <li><strong>Moderate Rooms:</strong> Admin rules let creators kick, promote, or demote participants in real-time.</li>
-              <li><strong>Secure Session Management:</strong> Cryptographic JWT cookies enforce absolute login validation in <time datetime="2026">2026</time>.</li>
+              <li><strong>Secure Session Management:</strong> Cryptographic JWT cookies enforce absolute login validation in <time dateTime="2026">2026</time>.</li>
               <li><strong>Optimized Performance:</strong> Lightweight bundle sizes defer scripts to achieve fast page loads on all devices.</li>
             </ul>
           </div>
@@ -506,7 +506,7 @@ export function FeaturesPage() {
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#e2e2e2' }}>Kushak</h3>
             <p style={{ margin: '4px 0 8px 0', fontSize: 14, color: '#4d8eff', fontWeight: 600 }}>Principal Lead Designer &amp; Developer</p>
             <div style={S.metaText}>
-              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time datetime="2026-07-09">July 9, 2026</time></strong>
+              Author Expertise: <strong>Full-stack Encryption &amp; UI Systems</strong> | Reviewed: <strong><time dateTime="2026-07-09">July 9, 2026</time></strong>
             </div>
           </div>
         </div>
